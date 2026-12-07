@@ -1,16 +1,19 @@
-name: Build cryptocurrencies APK v3
+name: Build cryptocurrencies APK v4
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'cryptocurrencies_v3_project.zip'
+      - 'cryptocurrencies_v4_project.zip'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -19,31 +22,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare Android SDK
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          if [ -z "$SDK_ROOT" ]; then
-            echo "Android SDK path was not provided by the runner."
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Extract Android project
-        run: unzip -o cryptocurrencies_v3_project.zip
+        run: unzip -o cryptocurrencies_v4_project.zip
 
       - name: Build debug APK
         run: gradle -p cryptocurrencies clean assembleDebug --no-daemon
@@ -51,7 +36,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cryptocurrencies-v3-apk
+          name: cryptocurrencies-v4-apk
           path: cryptocurrencies/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
